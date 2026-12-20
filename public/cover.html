@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<body style="margin:0;background:#000">
+<canvas id="c" width="1600" height="900" style="width:100%;display:block"></canvas>
+<script>
+const ctx = document.getElementById('c').getContext('2d');
+
+// 1) สร้างข้อมูลหน้าต่าง: 3 ชั้น ชั้นละ 8 บาน
+const wins = [];
+for (let row = 0; row < 3; row++) {
+  for (let col = 0; col < 8; col++) {
+    wins.push({
+      x: 300 + col * 125,
+      y: 330 + row * 130,
+      w: 60, h: 85,
+      timeline: [],   // ตารางไฟ เช่น [{dur:0.1, on:true}, ...]
+      step: 0, t: 0   // ตอนนี้อยู่ช่วงไหน / เวลาที่ผ่านไปในช่วงนั้น
+    });
+  }
+}
+
+// 2) ฉากนิ่ง
+function drawScene() {
+  const sky = ctx.createLinearGradient(0, 0, 0, 900);
+  sky.addColorStop(0, '#03050a');
+  sky.addColorStop(1, '#0b1522');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 1600, 900);
+
+  ctx.fillStyle = '#141a22';          // ตัวตึก
+  ctx.fillRect(250, 290, 1100, 470);
+  ctx.fillStyle = '#080b0f';          // พื้น
+  ctx.fillRect(0, 760, 1600, 140);
+
+  for (const w of wins) {             // หน้าต่างตอนดับ
+    ctx.fillStyle = '#05080c';
+    ctx.fillRect(w.x, w.y, w.w, w.h);
+  }
+}
+
+// 3) ไฟกระพริบ: สุ่มหน้าต่างมาสร้างตารางเวลาให้
+function startFlicker(w) {
+  w.timeline = [];
+  const n = 2 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) {
+    w.timeline.push({ dur: 0.05 + Math.random() * 0.15, on: true });
+    w.timeline.push({ dur: 0.05 + Math.random() * 0.25, on: false });
+  }
+  w.step = 0; w.t = 0;
+}
+
+let last = 0, nextFlicker = 1;
+function frame(ms) {
+  const now = ms / 1000, dt = now - last; last = now;
+
+  if (now > nextFlicker) {            // ทุก 1-3 วินาที สุ่มหน้าต่างมากระพริบ
+    startFlicker(wins[Math.floor(Math.random() * wins.length)]);
+    nextFlicker = now + 1 + Math.random() * 2;
+  }
+
+  drawScene();
+
+  for (const w of wins) {
+    if (w.step >= w.timeline.length) continue;   // ไม่ได้กระพริบอยู่
+    w.t += dt;
+    if (w.t > w.timeline[w.step].dur) { w.t = 0; w.step++; }
+    if (w.step < w.timeline.length && w.timeline[w.step].on) {
+      ctx.fillStyle = '#e4f0ac';                 // ไฟติด
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      // TODO ขั้นต่อไป: วาดเงาคนตรงนี้
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

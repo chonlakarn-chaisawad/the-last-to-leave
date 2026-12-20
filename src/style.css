@@ -1,0 +1,183 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #e8e8e8;
+  font-family: system-ui, "Sarabun", "Noto Sans Thai", sans-serif;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* ภาพปกเคลื่อนไหว: อยู่เหนือเกม แต่ใต้ vignette, HUD และเมนู */
+#cover {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+}
+
+#vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(140, 0, 0, 0.85) 100%);
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+}
+
+#objective {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  font-size: 16px;
+  white-space: pre-line;
+  opacity: 0.85;
+}
+
+#message {
+  position: absolute;
+  bottom: 18%;
+  width: 100%;
+  text-align: center;
+  font-size: 20px;
+  padding: 0 10%;
+  box-sizing: border-box;
+}
+
+#prompt {
+  position: absolute;
+  top: 58%;
+  width: 100%;
+  text-align: center;
+  font-size: 18px;
+  color: #ffe9a0;
+}
+
+/* ---------- เมนู ---------- */
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 0 10%;
+  box-sizing: border-box;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.9);
+}
+
+/* ตอนมีภาพปกอยู่ข้างหลัง ให้เมนูโปร่งขึ้นเพื่อให้เห็นภาพ */
+#overlay.over-cover {
+  background: rgba(0, 0, 0, 0.45);
+  text-shadow: 0 0 6px #000, 0 0 14px #000;
+}
+
+#overlay-title {
+  margin: 0;
+  font-size: 44px;
+  letter-spacing: 6px;
+  color: #c22;
+}
+
+#overlay-text {
+  margin: 0;
+  max-width: 640px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+#menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 240px;
+}
+
+.menu-button {
+  padding: 12px 32px;
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: #eee;
+  background: #300;
+  border: 1px solid #a22;
+  cursor: pointer;
+}
+
+.menu-button:hover {
+  background: #500;
+}
+
+/* ---------- ตั้งค่า ---------- */
+
+#settings {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 340px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.choices {
+  display: flex;
+  gap: 8px;
+}
+
+.choice {
+  padding: 6px 16px;
+  font-size: 14px;
+  color: #999;
+  background: transparent;
+  border: 1px solid #555;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: #222;
+}
+
+.choice.active {
+  color: #fff;
+  border-color: #c22;
+}
+
+.slider-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#sensitivity-value {
+  min-width: 3.5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"] {
+  width: 160px;
+  accent-color: #c22;
+}
