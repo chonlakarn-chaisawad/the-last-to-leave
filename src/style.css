@@ -85,12 +85,6 @@ body {
   background: rgba(0, 0, 0, 0.9);
 }
 
-/* ตอนมีภาพปกอยู่ข้างหลัง ให้เมนูโปร่งขึ้นเพื่อให้เห็นภาพ */
-#overlay.over-cover {
-  background: rgba(0, 0, 0, 0.45);
-  text-shadow: 0 0 6px #000, 0 0 14px #000;
-}
-
 #overlay-title {
   margin: 0;
   font-size: 44px;
@@ -124,6 +118,63 @@ body {
 
 .menu-button:hover {
   background: #500;
+}
+
+/* ---------- เมนูตอนมีภาพปก: แผงซ้าย 30% ใต้แสงเสาไฟ ---------- */
+/* ความกว้าง 30% ต้องตรงกับค่า SPLIT ใน public/cover.html */
+
+#overlay.over-cover {
+  right: auto;
+  width: 40%;
+  padding: 0 2vw;
+  background: transparent; /* ไม่บังตึกอีกต่อไป */
+  text-shadow: 0 0 6px #000, 0 0 16px #000;
+}
+
+#overlay.over-cover #overlay-title {
+  font-size: clamp(26px, 3.1vw, 48px);
+  letter-spacing: 0.12em;
+  line-height: 1.15;
+}
+
+#overlay.over-cover #overlay-text {
+  max-width: 100%;
+  font-size: 15px;
+}
+
+#overlay.over-cover #menu-buttons {
+  width: 100%;
+  min-width: 0;
+  max-width: 280px;
+}
+
+#overlay.over-cover .menu-button {
+  background: rgba(40, 0, 0, 0.7);
+}
+
+#overlay.over-cover .menu-button:hover {
+  background: rgba(90, 0, 0, 0.85);
+}
+
+#overlay.over-cover #settings {
+  min-width: 0;
+  width: 100%;
+}
+
+#overlay.over-cover .setting-row {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+}
+
+/* จอแนวตั้งหรือเกือบจัตุรัส: เมนูกลับมาอยู่กลางจอ */
+@media (max-aspect-ratio: 11/10) {
+  #overlay.over-cover {
+    right: 0;
+    width: auto;
+    padding: 0 10%;
+    background: rgba(0, 0, 0, 0.5);
+  }
 }
 
 /* ---------- ตั้งค่า ---------- */

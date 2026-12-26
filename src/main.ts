@@ -18,7 +18,6 @@ interface MenuButton {
 
 interface OverlayContent {
   title: string;
-  text: string;
   buttons: MenuButton[];
   showSettings: boolean;
 }
@@ -142,7 +141,6 @@ function quitGame(): void {
 function mainMenuContent(): OverlayContent {
   return {
     title: GAME_TITLE,
-    text: t().intro,
     showSettings: false,
     buttons: [
       { label: t().play, onClick: startPlaying },

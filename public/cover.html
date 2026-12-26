@@ -1,75 +1,323 @@
 <!doctype html>
-<html>
-<body style="margin:0;background:#000">
-<canvas id="c" width="1600" height="900" style="width:100%;display:block"></canvas>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>THE LAST TO LEAVE - Cover</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 65% 55%,transparent 55%,rgba(0,0,0,.55) 100%)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div>
 <script>
-const ctx = document.getElementById('c').getContext('2d');
+/* เลย์เอาต์: ซ้าย 30% = เสาไฟ + แสงสาดลงมาที่เมนู / ขวา 70% = ตึกเรียนไฟกระพริบ */
+const SPLIT = 0.30;
+const SHIFT_UP = 0.12;       // ขยับฉาก (ตึก รั้ว เนินเขา) ขึ้นเป็นสัดส่วนของความสูงจอ          // สัดส่วนโซนซ้าย (ต้องตรงกับ width ของเมนูใน style.css)
+const c=document.getElementById('c'),g=c.getContext('2d');
+const off=document.createElement('canvas'),og=off.getContext('2d');
+const cone=document.createElement('canvas'),cg=cone.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let dpr,CW,CH,S,OX,OY,R,split,lampX,lampTop,hoodY,groundY,pw,halfW,xl,xr,pivX,armLen,poleX;
 
-// 1) สร้างข้อมูลหน้าต่าง: 3 ชั้น ชั้นละ 8 บาน
-const wins = [];
-for (let row = 0; row < 3; row++) {
-  for (let col = 0; col < 8; col++) {
-    wins.push({
-      x: 300 + col * 125,
-      y: 330 + row * 130,
-      w: 60, h: 85,
-      timeline: [],   // ตารางไฟ เช่น [{dur:0.1, on:true}, ...]
-      step: 0, t: 0   // ตอนนี้อยู่ช่วงไหน / เวลาที่ผ่านไปในช่วงนั้น
-    });
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+const wins=[];
+function addWin(x,y){wins.push({x,y,w:84,h:72,a:0,p:null,busy:false})}
+[484,644].forEach(y=>{for(let i=0;i<4;i++){addWin(340+i*100,y);addWin(876+i*100,y)}}); // ปีกซ้าย/ขวา ชั้นละ 4 บาน
+addWin(758,484); // หน้าต่างกลางชั้นบน เหนือทางเข้า
+
+function fr(x,col,a,b,w,h){x.fillStyle=col;x.fillRect(a,b,w,h)}
+function mullions(x,w,col){fr(x,col,w.x+w.w/3-1,w.y,2,w.h);fr(x,col,w.x+2*w.w/3-1,w.y,2,w.h);fr(x,col,w.x,w.y+w.h*.3,w.w,2)}
+function tree(x,y,a,l,w,d){
+  if(d===0||l<6)return;
+  const x2=x+Math.cos(a)*l,y2=y+Math.sin(a)*l;
+  og.lineWidth=w;og.beginPath();og.moveTo(x,y);og.lineTo(x2,y2);og.stroke();
+  const n=2+(R()<.3?1:0);
+  for(let i=0;i<n;i++)tree(x2,y2,a+(R()-.5)*1.1,l*(.68+R()*.12),w*.68,d-1);
+}
+
+/* ---------- ฉากนิ่ง (วาดครั้งเดียวตอน resize) ---------- */
+function paintStatic(){
+  R=rng(7);const x=og;
+  x.setTransform(1,0,0,1,0,0);
+  const sg=x.createLinearGradient(0,0,0,CH*dpr);
+  sg.addColorStop(0,'#050912');sg.addColorStop(.6,'#101e2f');sg.addColorStop(1,'#070b10');
+  x.fillStyle=sg;x.fillRect(0,0,CW*dpr,CH*dpr);
+  // ดาว (พิกัดหน้าจอ)
+  x.setTransform(dpr,0,0,dpr,0,0);
+  for(let i=0;i<220;i++){x.fillStyle=`rgba(255,255,255,${.15+R()*.6})`;const s=R()<.9?1.2:2;x.fillRect(R()*CW,R()*CH*.42,s,s)}
+  // ต่อจากนี้ใช้พิกัดฉาก (1600x900)
+  x.setTransform(S*dpr,0,0,S*dpr,OX*dpr,OY*dpr);
+  let mg=x.createRadialGradient(1230,130,10,1230,130,170);
+  mg.addColorStop(0,'rgba(190,210,230,.32)');mg.addColorStop(1,'rgba(190,210,230,0)');
+  x.fillStyle=mg;x.fillRect(1030,-40,400,380);
+  x.fillStyle='rgba(215,224,232,.9)';x.beginPath();x.arc(1230,130,32,0,7);x.fill();
+  for(const [cx,cy,rx] of [[1190,135,150],[1300,118,110]]){
+    x.save();x.translate(cx,cy);x.scale(1,.12);
+    const cgr=x.createRadialGradient(0,0,0,0,0,rx);cgr.addColorStop(0,'rgba(6,10,16,.7)');cgr.addColorStop(1,'rgba(6,10,16,0)');
+    x.fillStyle=cgr;x.fillRect(-rx,-rx,rx*2,rx*2);x.restore();
+  }
+  // เนินป่าด้านหลัง
+  const hillY=px=>560-300*Math.exp(-Math.pow((px-880)/520,2));
+  const hg=x.createLinearGradient(0,250,0,760);hg.addColorStop(0,'#08111a');hg.addColorStop(1,'#04080c');
+  x.fillStyle=hg;x.beginPath();x.moveTo(xl,790);
+  for(let px=xl;px<=xr;px+=10)x.lineTo(px,hillY(px)+(R()-.5)*10);
+  x.lineTo(xr,790);x.closePath();x.fill();
+  for(let px=xl;px<xr;px+=16){x.beginPath();x.arc(px,hillY(px)+4+R()*8,10+R()*14,0,7);x.fill()}
+  // พื้นหญ้า (ยาวเต็มจอ)
+  const gg=x.createLinearGradient(0,740,0,900);gg.addColorStop(0,'#111c15');gg.addColorStop(1,'#050806');
+  x.fillStyle=gg;x.fillRect(xl,740,xr-xl,700);
+  x.strokeStyle='#030508';x.lineCap='round';
+  tree(1505,800,-Math.PI/2,160,17,8);
+  // อาคารไม้หลังเล็กซ้าย/ขวา
+  fr(x,'#27415c',110,655,190,105);
+  x.fillStyle='#4F3A3C';x.beginPath();x.moveTo(94,656);x.lineTo(205,598);x.lineTo(316,656);x.closePath();x.fill();
+  fr(x,'#0a0c0f',140,690,34,34);fr(x,'#0a0c0f',226,690,34,34);
+  fr(x,'#27415c',1300,695,125,65);
+  x.fillStyle='#4F3A3C';x.beginPath();x.moveTo(1290,698);x.lineTo(1325,670);x.lineTo(1432,670);x.lineTo(1432,698);x.closePath();x.fill();
+  fr(x,'#0a0c0f',1330,718,28,26);fr(x,'#0a0c0f',1372,718,28,26);
+  // ตัวอาคารไม้ 2 ชั้น
+  const wg=x.createLinearGradient(0,440,0,760);wg.addColorStop(0,'#335f88');wg.addColorStop(1,'#162e48');
+  x.fillStyle=wg;x.fillRect(300,440,1000,320);x.fillRect(724,600,152,160);
+  for(let y=442;y<760;y+=11){fr(x,'rgba(0,0,0,.28)',300,y,1000,1.5);fr(x,'rgba(255,235,210,.035)',300,y+3,1000,1)}
+  fr(x,'#0c1b2c',296,596,1008,10);fr(x,'#0c1b2c',296,440,12,320);fr(x,'#0c1b2c',1292,440,12,320);
+  // หลังคาปั้นหยา
+  x.fillStyle='#072b1f';x.beginPath();x.moveTo(282,442);x.lineTo(1318,442);x.lineTo(1140,338);x.lineTo(460,338);x.closePath();x.fill();
+  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=2;
+  for(let i=1;i<5;i++){const yy=338+i*(104/5),k=(yy-338)*(178/104);x.beginPath();x.moveTo(460-k,yy);x.lineTo(1140+k,yy);x.stroke()}
+  fr(x,'rgba(200,220,130,.25)',460,337,680,2.5);
+  x.fillStyle='#072b1f';x.beginPath();x.moveTo(710,442);x.lineTo(800,372);x.lineTo(890,442);x.closePath();x.fill();
+  x.fillStyle='#0a0c0f';x.beginPath();x.arc(800,410,9,0,7);x.fill();
+  fr(x,'#2f3d19',282,442,1036,8);fr(x,'rgba(0,0,0,.35)',300,450,1000,14);
+  // ทางเข้า: หลังคาเล็ก ป้าย เสา ประตู
+  fr(x,'#072b1f',730,640,140,10);fr(x,'#0c1b2c',738,650,8,110);fr(x,'#0c1b2c',854,650,8,110);
+  fr(x,'#0d1114',752,606,96,26);fr(x,'rgba(120,200,190,.10)',756,610,88,18);
+  fr(x,'#2b4259',766,676,68,84);fr(x,'#07090c',770,680,60,80);fr(x,'#2b4259',798,680,4,80);
+  x.fillStyle='rgba(130,165,200,.08)';x.fillRect(770,680,28,40);
+  fr(x,'#1b232c',740,760,120,6);fr(x,'#151b22',730,766,140,6);
+  // หน้าต่างตอนดับ
+  for(const w of wins){
+    fr(x,'#2b4259',w.x-4,w.y-4,w.w+8,w.h+8);
+    const gl=x.createLinearGradient(w.x,w.y,w.x+w.w,w.y+w.h);gl.addColorStop(0,'#0f1822');gl.addColorStop(1,'#070b11');
+    x.fillStyle=gl;x.fillRect(w.x,w.y,w.w,w.h);
+    x.fillStyle='rgba(130,165,200,.1)';x.beginPath();x.moveTo(w.x,w.y);x.lineTo(w.x+w.w*.5,w.y);x.lineTo(w.x,w.y+w.h*.6);x.fill();
+    mullions(x,w,'#2b4259');fr(x,'#37506a',w.x-7,w.y+w.h+4,w.w+14,5);
+  }
+  // ทางเดินปูพื้น
+  x.fillStyle='#1c222a';x.beginPath();x.moveTo(740,772);x.lineTo(860,772);x.lineTo(1244,1100);x.lineTo(356,1100);x.closePath();x.fill();
+  // รั้วโรงเรียน: กำแพงเตี้ย + ซี่เหล็ก + เสาหัวกลม ยาวเต็มจอ เว้นช่องประตู
+  const GATE0=560,GATE1=1040; // ขอบช่องประตู (เสาประตูอยู่ชิดขอบ)
+  for(const [a0,a1] of [[xl,GATE0],[GATE1,xr]]){
+    const wf=x.createLinearGradient(0,806,0,868);wf.addColorStop(0,'#363b41');wf.addColorStop(1,'#1d2024');
+    x.fillStyle=wf;x.fillRect(a0,806,a1-a0,62);
+    fr(x,'#454b52',a0,802,a1-a0,6);fr(x,'rgba(0,0,0,.35)',a0,866,a1-a0,3);
+    fr(x,'#07090b',a0,772,a1-a0,3);fr(x,'#07090b',a0,796,a1-a0,3);
+    x.fillStyle='#07090b';
+    for(let px=Math.ceil(a0/14)*14;px<a1;px+=14){x.fillRect(px,764,3,40);x.beginPath();x.moveTo(px-1,764);x.lineTo(px+1.5,756);x.lineTo(px+4,764);x.fill()}
+  }
+  for(let px=Math.floor(xl/140)*140;px<xr;px+=140){ // เสาประจำช่วง หัวกลม
+    if((px>GATE0-70&&px<GATE1+70)||(px>1030&&px<1330))continue;
+    fr(x,'#2c3036',px-9,764,18,104);fr(x,'#3a4047',px-12,760,24,6);
+    x.fillStyle='#3d434a';x.beginPath();x.arc(px,754,11,0,7);x.fill();
+    x.fillStyle='rgba(190,205,220,.25)';x.beginPath();x.arc(px-3,751,4,0,7);x.fill();
+  }
+  // ป้ายชื่อโรงเรียนบนกำแพง
+  fr(x,'#10261c',1040,812,280,50);x.strokeStyle='rgba(200,210,190,.45)';x.lineWidth=2;x.strokeRect(1045,817,270,40);
+  x.textAlign='center';x.fillStyle='rgba(225,232,215,.88)';
+  x.font="bold 22px 'Sarabun','Noto Sans Thai',Tahoma,sans-serif";x.fillText('โรงเรียนบ้านกลางนายาว',1180,839,256);
+  x.font="12px 'Sarabun','Noto Sans Thai',Tahoma,sans-serif";x.fillText('Baan Klang Na Yao School',1180,853,256);
+  // เสาประตูใหญ่หัวกลม 2 ต้น
+  const gate=(px,blue)=>{
+    const g1=x.createLinearGradient(px,0,px+62,0);g1.addColorStop(0,'#3d444b');g1.addColorStop(1,'#1b1e22');
+    x.fillStyle=g1;x.fillRect(px+4,752,54,118);
+    fr(x,'#2b3036',px-2,744,66,12);fr(x,'#2b3036',px-4,860,70,14);
+    const bg=x.createRadialGradient(px+25,720,3,px+31,727,21);bg.addColorStop(0,'#5a626b');bg.addColorStop(1,'#15181b');
+    x.fillStyle=bg;x.beginPath();x.arc(px+31,728,21,0,7);x.fill();
+    fr(x,'rgba(170,190,210,.14)',px+56,752,2,118);
+    if(blue){fr(x,'#16306e',px+20,776,22,16);fr(x,'rgba(220,230,255,.25)',px+24,780,14,8)}
+  };
+  gate(GATE0,false);gate(GATE1-62,true);
+  // เสาไฟแขนยื่นด้านข้าง (รูปเลข 7 กลับด้าน) พิกัดหน้าจอ อยู่หน้าสุด
+  if(split){
+    x.setTransform(dpr,0,0,dpr,0,0);
+    const base=groundY+CH*.03;
+    x.fillStyle=x.strokeStyle='#06080b';
+    x.fillRect(poleX-pw/2,lampTop-pw*.3,pw,base-lampTop+pw*.3);                 // ลำเสา
+    x.fillRect(poleX-pw*1.3,groundY-CH*.045,pw*2.6,CH*.075);                     // ฐาน
+    x.fillRect(poleX-pw*.9,groundY-CH*.06,pw*1.8,CH*.02);
+    x.fillRect(poleX-pw/2,lampTop-pw*.3,lampX-poleX+pw*.5,pw*.8);                // แขนยื่นไปทางขวา
+    x.lineWidth=pw*.45;x.beginPath();x.moveTo(poleX,lampTop+CH*.075);x.lineTo(poleX+armLen*.55,lampTop+pw*.4);x.stroke(); // ค้ำยัน
+    x.fillRect(lampX-pw*.4,lampTop,pw*.8,pw);                                    // ข้อต่อ
+    x.beginPath();x.ellipse(lampX,hoodY-pw*.5,pw*3.6,pw*1.1,0,0,7);x.fill();     // โคมไฟทรงยาว
+    fr(x,'rgba(150,170,190,.18)',poleX+pw/2-1.5,lampTop,1.5,groundY-lampTop-CH*.05); // ขอบสะท้อนแสงจันทร์
   }
 }
 
-// 2) ฉากนิ่ง
-function drawScene() {
-  const sky = ctx.createLinearGradient(0, 0, 0, 900);
-  sky.addColorStop(0, '#03050a');
-  sky.addColorStop(1, '#0b1522');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 1600, 900);
+/* ---------- แสงจากเสาไฟ (วาดครั้งเดียว แล้วปรับความสว่างทุกเฟรม) ---------- */
+function paintCone(){
+  const x=cg;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cone.width,cone.height);
+  if(!split)return;
+  x.setTransform(dpr,0,0,dpr,0,0);
+  try{x.filter='blur('+Math.round(CH*.012)+'px)'}catch(e){}
+  const gr=x.createLinearGradient(0,hoodY,0,groundY);
+  gr.addColorStop(0,'rgba(255,244,190,.5)');gr.addColorStop(.6,'rgba(255,240,175,.22)');gr.addColorStop(1,'rgba(255,236,160,.13)');
+  x.fillStyle=gr;x.beginPath();
+  x.moveTo(lampX-pw*2,hoodY);x.lineTo(lampX+pw*2,hoodY);x.lineTo(lampX+halfW,groundY);x.lineTo(lampX-halfW,groundY);x.closePath();x.fill();
+  x.save();x.translate(lampX,groundY);x.scale(1,.16);
+  const pg=x.createRadialGradient(0,0,0,0,0,halfW*1.05);pg.addColorStop(0,'rgba(255,240,175,.4)');pg.addColorStop(1,'rgba(255,240,175,0)');
+  x.fillStyle=pg;x.fillRect(-halfW*1.1,-halfW*1.1,halfW*2.2,halfW*2.2);x.restore();
+  const hg=x.createRadialGradient(lampX,hoodY,0,lampX,hoodY,CH*.24);
+  hg.addColorStop(0,'rgba(255,246,200,.55)');hg.addColorStop(.2,'rgba(255,240,175,.22)');hg.addColorStop(1,'rgba(255,240,175,0)');
+  x.fillStyle=hg;x.fillRect(lampX-CH*.24,hoodY-CH*.24,CH*.48,CH*.48);
+  x.fillStyle='#fff8d8';x.beginPath();x.ellipse(lampX,hoodY+pw*.4,pw*1.9,pw*.8,0,0,7);x.fill();
+  try{x.filter='none'}catch(e){}
+}
 
-  ctx.fillStyle = '#141a22';          // ตัวตึก
-  ctx.fillRect(250, 290, 1100, 470);
-  ctx.fillStyle = '#080b0f';          // พื้น
-  ctx.fillRect(0, 760, 1600, 140);
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);CW=innerWidth;CH=innerHeight;
+  for(const k of [c,off,cone]){k.width=Math.floor(CW*dpr);k.height=Math.floor(CH*dpr)}
+  split=CW/CH>1.1?SPLIT:0;
+  const zoneW=CW*(1-split);
+  S=Math.min(zoneW*.98/1250,CH/800);
+  OX=CW*split+zoneW/2-800*S;OY=CH-900*S-CH*SHIFT_UP;
+  xl=-OX/S-60;xr=(CW-OX)/S+60;
+  pw=Math.max(6,CH*.011);lampX=CW*split/2;lampTop=CH*.08;hoodY=lampTop+pw*1.9;armLen=Math.max(CW*split*.3,pw*10);poleX=lampX-armLen;
+  groundY=Math.min(OY+850*S,CH*.94);halfW=CW*split*.62;pivX=split?lampX:CW/2;
+  paintStatic();paintCone();
+}
+addEventListener('resize',resize);resize();
 
-  for (const w of wins) {             // หน้าต่างตอนดับ
-    ctx.fillStyle = '#05080c';
-    ctx.fillRect(w.x, w.y, w.w, w.h);
+/* ---------- เกรน ---------- */
+const gc=document.createElement('canvas');gc.width=gc.height=128;
+{const q=gc.getContext('2d'),d=q.createImageData(128,128);
+ for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}
+ q.putImageData(d,0,0)}
+const grain=g.createPattern(gc,'repeat');
+
+/* ---------- เงาคน ---------- */
+function pose(){
+  const r=Math.random(),f=(dx,s,arms,tilt)=>({dx,s,arms,tilt});
+  if(r<.3)return[f(0,1,0,0)];
+  if(r<.5)return[f((Math.random()-.5)*.5,1,0,(Math.random()-.5)*.6)];
+  if(r<.7)return[f(0,1.3,1,0)];
+  if(r<.85)return[f(-.22,.95,0,0),f(.22,.9,0,.2)];
+  return[f(0,1.15,0,.5)];
+}
+function person(w,p){
+  g.fillStyle=g.strokeStyle='#040507';g.lineCap='round';
+  for(const q of p){
+    g.save();g.translate(w.x+w.w/2+q.dx*w.w,w.y+w.h+6);g.scale(q.s,q.s);
+    g.beginPath();g.moveTo(-13,0);g.lineTo(-12,-38);g.quadraticCurveTo(-10,-46,-4,-48);g.lineTo(4,-48);
+    g.quadraticCurveTo(10,-46,12,-38);g.lineTo(13,0);g.fill();
+    g.fillRect(-3,-53,6,7);
+    if(q.arms){g.lineWidth=4;g.beginPath();g.moveTo(-12,-40);g.quadraticCurveTo(-24,-55,-17,-80);g.moveTo(12,-40);g.quadraticCurveTo(24,-55,17,-80);g.stroke()}
+    g.translate(0,-58);g.rotate(q.tilt);g.beginPath();g.ellipse(0,0,6,7.5,0,0,7);g.fill();
+    g.restore();
+  }
+}
+function drawLit(w){
+  const a=w.a,cx=w.x+w.w/2,cy=w.y+w.h/2;
+  g.globalCompositeOperation='lighter';
+  const gr=g.createRadialGradient(cx,cy,5,cx,cy,130);
+  gr.addColorStop(0,`rgba(190,215,140,${.26*a})`);gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=gr;g.fillRect(cx-130,cy-130,260,260);
+  g.globalCompositeOperation='source-over';
+  g.save();g.beginPath();g.rect(w.x,w.y,w.w,w.h);g.clip();
+  const pg=g.createLinearGradient(0,w.y,0,w.y+w.h);
+  pg.addColorStop(0,`rgba(228,240,172,${a})`);pg.addColorStop(1,`rgba(150,176,110,${a})`);
+  g.fillStyle=pg;g.fillRect(w.x,w.y,w.w,w.h);
+  if(w.p)person(w,w.p);
+  g.restore();
+  mullions(g,w,'#1a212a');
+}
+
+/* ---------- ไฟกระพริบทีละชั้น ---------- */
+// กระพริบเฉพาะชั้นเดียว (ทั้งชั้นพร้อมกัน) และมีคนอยู่ห้องเดียว
+const FLICKER_FLOOR=0;    // ชั้นที่กระพริบ: 0 = ชั้นบน, 1 = ชั้นล่าง
+const ROOM_FROM_RIGHT=3;  // ห้องที่มีคน: นับจากขวาของชั้นนั้น
+const rows=[...new Set(wins.map(w=>w.y))].sort((a,b)=>a-b);
+const floorWs=wins.filter(w=>w.y===rows[FLICKER_FLOOR]);
+const floors=[{ws:floorWs,busy:false,room:[...floorWs].sort((a,b)=>b.x-a.x)[ROOM_FROM_RIGHT-1]}];
+const ev=[];let next=1.2;
+const PERSON_CHANCE=.4; // โอกาสที่ไฟติดแต่ละครั้งแล้วเห็นคน (0 ถึง 1)
+function mk(fl){
+  const room=fl.room;
+  const s=[];
+  if(calm){s.push({d:1.4,on:1,person:true},{d:.2,on:0})}
+  else{
+    const k=3+(Math.random()*4|0);
+    for(let i=0;i<k;i++){s.push({d:.04+Math.random()*.16,on:1,person:Math.random()<PERSON_CHANCE});s.push({d:.04+Math.random()*.25,on:0})}
+    if(Math.random()<.5)s.push({d:.7+Math.random()*1.1,on:1,person:Math.random()<PERSON_CHANCE});
+    s.push({d:.1,on:0});
+  }
+  const onSegs=s.filter(q=>q.on);
+  if(!onSegs.some(q=>q.person))onSegs[Math.random()*onSegs.length|0].person=true; // อย่างน้อย 1 ครั้งต้องเห็นคน
+  for(const q of s)if(q.person)q.p=[{dx:0,s:1,arms:0,tilt:0}]; // เงาคนยืนธรรมดา
+  fl.busy=true;return{fl,room,s,i:0,t:0};
+}
+function sched(t,dt){
+  if(t>next&&ev.length<1){
+    const free=floors.filter(f=>!f.busy);
+    if(free.length)ev.push(mk(free[Math.random()*free.length|0]));
+    next=t+1.2+Math.random()*2.8;
+  }
+  for(let i=ev.length-1;i>=0;i--){
+    const e=ev[i];e.t+=dt;
+    while(e.i<e.s.length&&e.t>=e.s[e.i].d){e.t-=e.s[e.i].d;e.i++}
+    if(e.i>=e.s.length){for(const w of e.fl.ws){w.a=0;w.p=null}e.fl.busy=false;ev.splice(i,1);continue}
+    const s=e.s[e.i];
+    for(const w of e.fl.ws){w.a=s.on?(calm?1:.75+Math.random()*.25):0;w.p=(w===e.room&&s.person)?s.p:null}
   }
 }
 
-// 3) ไฟกระพริบ: สุ่มหน้าต่างมาสร้างตารางเวลาให้
-function startFlicker(w) {
-  w.timeline = [];
-  const n = 2 + Math.floor(Math.random() * 3);
-  for (let i = 0; i < n; i++) {
-    w.timeline.push({ dur: 0.05 + Math.random() * 0.15, on: true });
-    w.timeline.push({ dur: 0.05 + Math.random() * 0.25, on: false });
-  }
-  w.step = 0; w.t = 0;
+/* ---------- เสาไฟสั่นเป็นบางครั้ง + ฝุ่นในลำแสง ---------- */
+let lampA=1,lampNext=4,lampUntil=0;
+function lampUpdate(t){
+  if(calm){lampA=1;return}
+  if(t>lampNext){lampUntil=t+.35;lampNext=t+4+Math.random()*6}
+  lampA=t<lampUntil?(Math.random()<.5?.35:.9):.96+.04*Math.sin(t*23);
 }
+const motes=[];for(let i=0;i<45;i++)motes.push({x:Math.random()*2-1,y:Math.random(),v:.01+Math.random()*.03,p:Math.random()*6,r:.6+Math.random()*1.3});
 
-let last = 0, nextFlicker = 1;
-function frame(ms) {
-  const now = ms / 1000, dt = now - last; last = now;
+const fog=[];for(let i=0;i<6;i++)fog.push({x:i*300-200,y:690+Math.random()*90,r:260+Math.random()*160,v:6+Math.random()*10});
 
-  if (now > nextFlicker) {            // ทุก 1-3 วินาที สุ่มหน้าต่างมากระพริบ
-    startFlicker(wins[Math.floor(Math.random() * wins.length)]);
-    nextFlicker = now + 1 + Math.random() * 2;
-  }
-
-  drawScene();
-
-  for (const w of wins) {
-    if (w.step >= w.timeline.length) continue;   // ไม่ได้กระพริบอยู่
-    w.t += dt;
-    if (w.t > w.timeline[w.step].dur) { w.t = 0; w.step++; }
-    if (w.step < w.timeline.length && w.timeline[w.step].on) {
-      ctx.fillStyle = '#e4f0ac';                 // ไฟติด
-      ctx.fillRect(w.x, w.y, w.w, w.h);
-      // TODO ขั้นต่อไป: วาดเงาคนตรงนี้
+let last=0;
+function frame(ms){
+  const t=ms/1000,dt=Math.min(.05,t-last);last=t;
+  sched(t,dt);lampUpdate(t);
+  g.setTransform(1,0,0,1,0,0);
+  const z=calm?1:1+.03*(.5-.5*Math.cos(t*.12)),sw=calm?0:Math.sin(t*.4)*2*dpr;
+  const px=pivX*dpr,py=CH*dpr*.55;
+  g.translate(px+sw,py);g.scale(z,z);g.translate(-px,-py);
+  g.drawImage(off,0,0);
+  if(split){
+    g.globalCompositeOperation='lighter';
+    g.globalAlpha=lampA;g.drawImage(cone,0,0);
+    g.save();g.scale(dpr,dpr);
+    for(const m of motes){
+      m.y+=m.v*dt;if(m.y>1)m.y=0;
+      const hw=pw*2+(halfW-pw*2)*m.y,mx=lampX+(m.x+Math.sin(t*.6+m.p)*.08)*hw*.9,my=hoodY+(groundY-hoodY)*m.y;
+      g.fillStyle=`rgba(255,246,195,${.5*Math.sin(m.y*Math.PI)})`;
+      g.beginPath();g.arc(mx,my,m.r,0,7);g.fill();
     }
+    g.restore();
+    g.globalAlpha=1;g.globalCompositeOperation='source-over';
   }
+  g.translate(OX*dpr,OY*dpr);g.scale(S*dpr,S*dpr);
+  for(const w of wins)if(w.a>0)drawLit(w);
+  for(const f of fog){
+    f.x+=f.v*dt;if(f.x>xr+300)f.x=xl-300;
+    g.save();g.translate(f.x,f.y);g.scale(1,.28);
+    const fg=g.createRadialGradient(0,0,0,0,0,f.r);fg.addColorStop(0,'rgba(120,140,160,.09)');fg.addColorStop(1,'rgba(120,140,160,0)');
+    g.fillStyle=fg;g.fillRect(-f.r,-f.r,f.r*2,f.r*2);g.restore();
+  }
+  g.setTransform(1,0,0,1,0,0);
+  g.save();g.globalAlpha=.07;g.fillStyle=grain;g.translate(Math.random()*128|0,Math.random()*128|0);
+  g.fillRect(-128,-128,CW*dpr+128,CH*dpr+128);g.restore();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
