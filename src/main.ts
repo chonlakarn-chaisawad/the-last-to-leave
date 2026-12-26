@@ -39,6 +39,8 @@ function flatDistance(a: THREE.Vector3, b: THREE.Vector3): number {
 
 const canvas: HTMLCanvasElement = getElement<HTMLCanvasElement>("game");
 const cover: HTMLElement = getElement<HTMLElement>("cover"); // [ภาพปก] จุดที่ 1
+const hud: HTMLElement = getElement<HTMLElement>("hud");
+hud.style.display = "none";
 const vignette: HTMLElement = getElement<HTMLElement>("vignette");
 const objectiveEl: HTMLElement = getElement<HTMLElement>("objective");
 const messageEl: HTMLElement = getElement<HTMLElement>("message");
@@ -354,6 +356,11 @@ sensitivitySlider.addEventListener("input", (): void => {
 
 document.addEventListener("pointerlockchange", (): void => {
   if (document.pointerLockElement === canvas) {
+    if (!started) {
+      started = true;
+      hud.style.display = "block"; // เริ่มเล่นแล้วค่อยโชว์ HUD
+      showMessage(t().opening, 6);
+    }
     if (state === "menu") state = "playing";
     player.clearPresses();
     overlay.style.display = "none";
